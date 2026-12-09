@@ -30,13 +30,13 @@ std_msgs/Header header
 string ns
 # Object ID used in conjunction with the namespace for manipulating and deleting the object later.
 int32 id
-# Type of object.
+# Type of object, one of the shape constants above.
 int32 type
 # Action to take; one of:
-#  - 0 add/modify an object
-#  - 1 (deprecated)
-#  - 2 deletes an object (with the given ns and id)
-#  - 3 deletes all objects (or those with the given ns if any)
+#  - ADD or MODIFY (0) adds or modifies an object
+#  - 1 (deprecated, no named constant)
+#  - DELETE (2) deletes an object (with the given ns and id)
+#  - DELETEALL (3) deletes all objects (or those with the given ns if any)
 int32 action
 # Pose of the object with respect the frame_id specified in the header.
 geometry_msgs/Pose pose
