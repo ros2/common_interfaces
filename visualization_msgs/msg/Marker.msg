@@ -17,6 +17,11 @@ int32 TEXT_VIEW_FACING=9
 int32 MESH_RESOURCE=10
 int32 TRIANGLE_LIST=11
 int32 ARROW_STRIP=12
+# Capsule oriented along Z.
+# scale.x and scale.y are the diameters.
+# scale.z is the distance between the centers of the end caps.
+# total Z extent is scale.z + scale.x, assuming scale.x == scale.y.
+int32 CAPSULE=13
 
 int32 ADD=0
 int32 MODIFY=0
