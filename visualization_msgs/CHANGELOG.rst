@@ -2,8 +2,8 @@
 Changelog for package visualization_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+5.11.0 (2026-12-11)
+-------------------
 * Name the constants of Marker.type and Marker.action in their comments (`#358 <https://github.com/ros2/common_interfaces/issues/358>`_)
   Co-authored-by: Alejandro Hernandez Cordero <ahcorde@gmail.com>
   Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>

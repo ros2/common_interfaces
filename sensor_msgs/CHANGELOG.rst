@@ -2,8 +2,8 @@
 Changelog for package sensor_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+5.11.0 (2026-12-11)
+-------------------
 * Remove deprecated sensor_msgs/point_cloud_conversion.hpp (`#357 <https://github.com/ros2/common_interfaces/issues/357>`_)
   The functions in this header convert to and from the
   `sensor_msgs/PointCloud` message and have been deprecated since
