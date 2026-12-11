@@ -2,6 +2,18 @@
 Changelog for package sensor_msgs_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Keep read_points from byte-swapping the cloud's data in place (`#354 <https://github.com/ros2/common_interfaces/issues/354>`_)
+  When a cloud's byte order differed from the machine's, read_points()
+  swapped the array with byteswap(inplace=True). The array shares its
+  memory with cloud.data, so each call flipped the message's bytes: the
+  first read returned the right points, the next one returned garbage,
+  and reading a subset of fields corrupted only those fields.
+  Swap a copy instead, and add a test that reads a foreign byte order
+  cloud several times and checks the message data is unchanged.
+* Contributors: Rahul Seervi
+
 5.10.3 (2026-10-22)
 -------------------
 

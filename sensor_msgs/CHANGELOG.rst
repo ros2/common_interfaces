@@ -2,6 +2,39 @@
 Changelog for package sensor_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Remove deprecated sensor_msgs/point_cloud_conversion.hpp (`#357 <https://github.com/ros2/common_interfaces/issues/357>`_)
+  The functions in this header convert to and from the
+  `sensor_msgs/PointCloud` message and have been deprecated since
+  https://github.com/ros2/common_interfaces/pull/107 (Foxy), which said
+  that the whole header would be removed. Use `sensor_msgs/PointCloud2`
+  instead.
+* Remove ROS 1 leftovers (`#356 <https://github.com/ros2/common_interfaces/issues/356>`_)
+* Add support for Lithium Titanium oxide battery type (`#321 <https://github.com/ros2/common_interfaces/issues/321>`_)
+  * Add support for Lithium Titanium oxide battery type
+  https://www.wikiwand.com/en/Lithium-titanate_battery
+  * Update sensor_msgs/msg/BatteryState.msg
+  Co-authored-by: Tomoya Fujita <Tomoya.Fujita@sony.com>
+  ---------
+  Co-authored-by: Tomoya Fujita <Tomoya.Fujita@sony.com>
+* Remove ADD_LINTER_TESTS from generated-code lint on interface packages (`#351 <https://github.com/ros2/common_interfaces/issues/351>`_)
+  rosidl_generate_interfaces(... ADD_LINTER_TESTS) makes the generator
+  lint its own generated C/C++/Python message bindings (cpplint,
+  cppcheck, uncrustify, mypy) as part of every colcon test run of this
+  package. That check belongs to the generator test suite
+  (ros2/rosidl rosidl_generator_tests), which exists to catch style
+  regressions in the generator itself - it is not actionable from an
+  interface package, since any failure here is a rosidl bug, not
+  something this package can fix.
+  On CI dashboards this shows up as a large, mostly-fixed chunk of test
+  wall-clock time spent relinting generated code on every build,
+  disproportionately so on Windows where each lint invocation is a
+  separate subprocess spawn. See
+  https://github.com/mjcarroll/ros-project-management/issues/19 for the
+  measurements.
+* Contributors: Alejandro Hernández Cordero, Christophe Bedard, Michael Carroll, Victor Lamoine
+
 5.10.3 (2026-10-22)
 -------------------
 * Fix fillImage on an empty image (`#349 <https://github.com/ros2/common_interfaces/issues/349>`_)
