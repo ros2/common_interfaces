@@ -1,4 +1,4 @@
-# Defines box, sphere, cylinder, cone and prism.
+# Defines box, sphere, cylinder, cone, prism and capsule.
 # All shapes are defined to have their bounding boxes centered around 0,0,0.
 
 uint8 BOX=1
@@ -6,6 +6,7 @@ uint8 SPHERE=2
 uint8 CYLINDER=3
 uint8 CONE=4
 uint8 PRISM=5
+uint8 CAPSULE=6
 
 # The type of the shape
 uint8 type
@@ -48,3 +49,13 @@ uint8 CONE_RADIUS=1
 
 uint8 PRISM_HEIGHT=0
 geometry_msgs/Polygon polygon
+
+# For the CAPSULE type, the center line is oriented along the Z axis.
+# The CAPSULE_HEIGHT component of dimensions gives the distance between
+# the centers of the hemispherical end caps.
+# The CAPSULE_RADIUS component of dimensions gives the radius of both the
+# cylindrical midsection and the hemispherical caps.
+# The total extent along Z is CAPSULE_HEIGHT + 2 * CAPSULE_RADIUS.
+
+uint8 CAPSULE_HEIGHT=0
+uint8 CAPSULE_RADIUS=1
