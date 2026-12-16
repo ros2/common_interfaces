@@ -33,6 +33,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <stdexcept>
 #include <vector>
 
 #include "sensor_msgs/msg/point_cloud2.hpp"
@@ -192,4 +194,75 @@ TEST(sensor_msgs, PointCloud2IteratorEmpty)
   EXPECT_FALSE(iter_z != iter_z.end());
   sensor_msgs::PointCloud2ConstIterator<uint8_t> iter_r(const_cloud_msg, "r");
   EXPECT_FALSE(iter_r != iter_r.end());
+}
+
+TEST(sensor_msgs, PointCloud2IteratorPartialPoint)
+{
+  sensor_msgs::msg::PointCloud2 cloud_msg;
+  sensor_msgs::PointCloud2Modifier modifier(cloud_msg);
+  modifier.setPointCloud2FieldsByString(1, "xyz");
+  modifier.resize(3);
+  // The data ends with 4 bytes of a fourth point, which is not iterated
+  cloud_msg.data.resize(cloud_msg.data.size() + 4);
+
+  // The loops are bounded, because an iterator that steps over end() never stops
+  size_t n_points = 0;
+  for (sensor_msgs::PointCloud2Iterator<float> iter_x(cloud_msg, "x");
+    iter_x != iter_x.end() && n_points < 4; ++iter_x)
+  {
+    ++n_points;
+  }
+  EXPECT_EQ(3u, n_points);
+
+  const sensor_msgs::msg::PointCloud2 & const_cloud_msg = cloud_msg;
+  n_points = 0;
+  for (sensor_msgs::PointCloud2ConstIterator<float> iter_z(const_cloud_msg, "z");
+    iter_z != iter_z.end() && n_points < 4; ++iter_z)
+  {
+    ++n_points;
+  }
+  EXPECT_EQ(3u, n_points);
+
+  // Data shorter than one point holds no point
+  cloud_msg.data.resize(cloud_msg.point_step / 2);
+  sensor_msgs::PointCloud2ConstIterator<float> iter_y(const_cloud_msg, "y");
+  EXPECT_FALSE(iter_y != iter_y.end());
+}
+
+TEST(sensor_msgs, PointCloud2IteratorFieldOutsidePoint)
+{
+  sensor_msgs::msg::PointCloud2 cloud_msg;
+  sensor_msgs::PointCloud2Modifier modifier(cloud_msg);
+  modifier.setPointCloud2FieldsByString(1, "xyz");
+  modifier.resize(2);
+
+  // In an 8 byte point, y at offset 4 fits as a float but not as a double,
+  // and z at offset 8 does not fit at all
+  cloud_msg.point_step = 8;
+  EXPECT_NO_THROW(sensor_msgs::PointCloud2Iterator<float>(cloud_msg, "y"));
+  EXPECT_THROW(sensor_msgs::PointCloud2Iterator<double>(cloud_msg, "y"), std::runtime_error);
+  EXPECT_THROW(sensor_msgs::PointCloud2Iterator<float>(cloud_msg, "z"), std::runtime_error);
+
+  cloud_msg.point_step = 16;
+  cloud_msg.fields[2].offset = std::numeric_limits<uint32_t>::max();
+  const sensor_msgs::msg::PointCloud2 & const_cloud_msg = cloud_msg;
+  EXPECT_THROW(
+    sensor_msgs::PointCloud2ConstIterator<uint8_t>(const_cloud_msg, "z"), std::runtime_error);
+}
+
+TEST(sensor_msgs, PointCloud2IteratorZeroPointStep)
+{
+  sensor_msgs::msg::PointCloud2 cloud_msg;
+  sensor_msgs::PointCloud2Modifier modifier(cloud_msg);
+  modifier.setPointCloud2FieldsByString(1, "xyz");
+  modifier.resize(1);
+
+  // ++ would not move, so a loop up to end() would never stop
+  cloud_msg.point_step = 0;
+  EXPECT_THROW(sensor_msgs::PointCloud2Iterator<float>(cloud_msg, "x"), std::runtime_error);
+
+  // Without data there is no point to iterate
+  cloud_msg.data.clear();
+  sensor_msgs::PointCloud2Iterator<float> iter_x(cloud_msg, "x");
+  EXPECT_FALSE(iter_x != iter_x.end());
 }
