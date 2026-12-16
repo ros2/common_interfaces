@@ -260,13 +260,30 @@ template<typename T, typename TT, typename U, typename C, template<typename> cla
 PointCloud2IteratorBase<T, TT, U, C, V>::PointCloud2IteratorBase(
   C & cloud_msg, const std::string & field_name)
 {
-  int offset = set_field(cloud_msg, field_name);
-
-  // front() and back() are undefined on an empty cloud, so it starts at end()
+  const size_t offset = set_field(cloud_msg, field_name);
+  const size_t point_step = cloud_msg.point_step;
   const size_t size = cloud_msg.data.size();
-  data_char_ = size == 0 ? cloud_msg.data.data() : &cloud_msg.data.front() + offset;
+
+  if (size != 0) {
+    // ++ moves by point_step, so a step of 0 never reaches end()
+    if (point_step == 0) {
+      throw std::runtime_error("PointCloud2 has data but its point_step is 0");
+    }
+    // A field that does not fit in its point is read past the data at the last point
+    if (sizeof(T) > point_step || offset > point_step - sizeof(T)) {
+      throw std::runtime_error(
+              "Field " + field_name + " at offset " + std::to_string(offset) + " with " +
+              std::to_string(sizeof(T)) + " bytes does not fit in point_step " +
+              std::to_string(point_step));
+    }
+  }
+
+  // Only whole points are iterated, so ++ lands exactly on end() even when the data ends with
+  // part of a point. A cloud without a whole point, such as an empty one, starts at end().
+  const size_t points = size == 0 ? 0 : size / point_step;
+  data_char_ = points == 0 ? cloud_msg.data.data() : cloud_msg.data.data() + offset;
   data_ = reinterpret_cast<TT *>(data_char_);
-  data_end_ = size == 0 ? data_ : reinterpret_cast<TT *>(&cloud_msg.data.back() + 1 + offset);
+  data_end_ = points == 0 ? data_ : reinterpret_cast<TT *>(data_char_ + points * point_step);
 }
 
 /** Assignment operator
@@ -370,7 +387,7 @@ V<T> PointCloud2IteratorBase<T, TT, U, C, V>::end() const
   * @return the offset at which the field is found
   */
 template<typename T, typename TT, typename U, typename C, template<typename> class V>
-int PointCloud2IteratorBase<T, TT, U, C, V>::set_field(
+size_t PointCloud2IteratorBase<T, TT, U, C, V>::set_field(
   const sensor_msgs::msg::PointCloud2 & cloud_msg, const std::string & field_name)
 {
   is_bigendian_ = cloud_msg.is_bigendian;
