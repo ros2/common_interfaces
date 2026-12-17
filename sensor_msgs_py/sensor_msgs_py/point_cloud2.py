@@ -54,6 +54,9 @@ _DATATYPES[PointField.INT32] = np.dtype(np.int32)
 _DATATYPES[PointField.UINT32] = np.dtype(np.uint32)
 _DATATYPES[PointField.FLOAT32] = np.dtype(np.float32)
 _DATATYPES[PointField.FLOAT64] = np.dtype(np.float64)
+_DATATYPES[PointField.INT64] = np.dtype(np.int64)
+_DATATYPES[PointField.UINT64] = np.dtype(np.uint64)
+_DATATYPES[PointField.BOOL] = np.dtype(np.bool_)
 
 DUMMY_FIELD_PREFIX = 'unnamed_field'
 
