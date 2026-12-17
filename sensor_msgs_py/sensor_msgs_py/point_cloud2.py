@@ -80,11 +80,13 @@ def read_points(
     assert isinstance(cloud, PointCloud2), \
         'Cloud is not a sensor_msgs.msg.PointCloud2'
 
-    # Cast bytes to numpy array
+    # Respect padding between rows before flattening to point indices.
+    strides = (cloud.row_step, cloud.point_step) if cloud.row_step else None
     points = np.ndarray(
-        shape=(cloud.width * cloud.height, ),
+        shape=(cloud.height, cloud.width),
         dtype=dtype_from_fields(cloud.fields, point_step=cloud.point_step),
-        buffer=cloud.data)
+        buffer=cloud.data,
+        strides=strides).reshape(-1)
 
     # Keep only the requested fields
     if field_names is not None:

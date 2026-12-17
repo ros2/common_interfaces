@@ -375,6 +375,17 @@ class TestPointCloud2Methods(unittest.TestCase):
         reconstructed_points = point_cloud2.read_points_numpy(pc)
         self.assertTrue(np.allclose(points, reconstructed_points, equal_nan=True))
 
+    def test_read_points_with_row_padding(self):
+        # Each row contains two points followed by two padding bytes.
+        cloud = PointCloud2(
+            height=2, width=2, point_step=1, row_step=4,
+            fields=[PointField(name='intensity', offset=0, datatype=PointField.UINT8, count=1)],
+            data=bytes([1, 2, 255, 255, 3, 4, 255, 255]))
+        result = point_cloud2.read_points(cloud)
+        np.testing.assert_array_equal(result['intensity'], [1, 2, 3, 4])
+        selected = point_cloud2.read_points(cloud, uvs=[2, 3])
+        np.testing.assert_array_equal(selected['intensity'], [3, 4])
+
     def test_read_points_foreign_byte_order(self):
         # Store the points in the byte order opposite to this machine's
         foreign_order = '>' if sys.byteorder == 'little' else '<'
