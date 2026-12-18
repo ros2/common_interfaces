@@ -298,6 +298,19 @@ class TestPointCloud2Methods(unittest.TestCase):
                 for name in struct_points.dtype.names))
         self.assertEqual(struct_points.dtype, pcd_points.dtype)
 
+    def test_create_read_cloud_int64_uint64_bool(self):
+        fields = [
+            PointField(name='offset', offset=0, datatype=PointField.INT64, count=1),
+            PointField(name='stamp', offset=8, datatype=PointField.UINT64, count=1),
+            PointField(name='valid', offset=16, datatype=PointField.BOOL, count=1),
+        ]
+        points = np.array(
+            [(-(2**63), 2**64 - 1, True), (2**63 - 1, 0, False)],
+            dtype=[('offset', np.int64), ('stamp', np.uint64), ('valid', np.bool_)])
+        cloud = point_cloud2.create_cloud(Header(), fields, points)
+        self.assertEqual(cloud.point_step, 17)
+        np.testing.assert_array_equal(point_cloud2.read_points(cloud), points)
+
     def test_read_points_non_one_count(self):
         pcd_points = point_cloud2.read_points_numpy(pcd5)
         self.assertTrue(
