@@ -60,7 +60,7 @@ DUMMY_FIELD_PREFIX = 'unnamed_field'
 
 def read_points(
         cloud: PointCloud2,
-        field_names: Optional[List[str]] = None,
+        field_names: Optional[Iterable[str]] = None,
         skip_nans: bool = False,
         uvs: Optional[Iterable] = None,
         reshape_organized_cloud: bool = False) -> np.ndarray:
@@ -88,10 +88,12 @@ def read_points(
 
     # Keep only the requested fields
     if field_names is not None:
+        # Read the names once, so that any iterable works (a generator can only be read once)
+        field_names = list(field_names)
         assert all(field_name in points.dtype.names for field_name in field_names), \
             'Requests field is not in the fields of the PointCloud!'
         # Mask fields
-        points = points[list(field_names)]
+        points = points[field_names]
 
     # Swap array if byte order does not match. Swap a copy, because the array
     # shares its memory with cloud.data and swapping in place would change the message.
@@ -126,7 +128,7 @@ def read_points(
 
 def read_points_numpy(
         cloud: PointCloud2,
-        field_names: Optional[List[str]] = None,
+        field_names: Optional[Iterable[str]] = None,
         skip_nans: bool = False,
         uvs: Optional[Iterable] = None,
         reshape_organized_cloud: bool = False) -> np.ndarray:
@@ -148,6 +150,8 @@ def read_points_numpy(
     :param reshape_organized_cloud: Returns the array as an 2D organized point cloud if set.
     :return: Numpy array containing all points.
     """
+    if field_names is not None:
+        field_names = list(field_names)
     assert all(cloud.fields[0].datatype == field.datatype for field in cloud.fields[1:]
                if field_names is None or field.name in field_names), \
         'All fields need to have the same datatype. Use `read_points()` otherwise.'
@@ -158,7 +162,7 @@ def read_points_numpy(
 
 def read_points_list(
         cloud: PointCloud2,
-        field_names: Optional[List[str]] = None,
+        field_names: Optional[Iterable[str]] = None,
         skip_nans: bool = False,
         uvs: Optional[Iterable] = None) -> List[NamedTuple]:
     """
@@ -181,11 +185,14 @@ def read_points_list(
 
     if field_names is None:
         field_names = [f.name for f in cloud.fields]
+    else:
+        field_names = list(field_names)
 
+    # Read first, so that read_points() reports field names the cloud does not have
+    points = read_points(cloud, field_names, skip_nans, uvs)
     Point = namedtuple('Point', field_names)
 
-    return [Point._make(p) for p in read_points(cloud, field_names,
-                                                skip_nans, uvs)]
+    return [Point._make(p) for p in points]
 
 
 def dtype_from_fields(fields: Iterable[PointField], point_step: Optional[int] = None) -> np.dtype:
@@ -257,6 +264,9 @@ def create_cloud(
                        (Type: optional of integer)
     :return: The point cloud as sensor_msgs.msg.PointCloud2
     """
+    # The fields are read more than once below, so a generator has to become a list first
+    fields = list(fields)
+
     # Check if input is numpy array
     if isinstance(points, np.ndarray):
         # Check if this is an unstructured array

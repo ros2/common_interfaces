@@ -232,6 +232,34 @@ class TestPointCloud2Methods(unittest.TestCase):
         self.assertTrue(np.allclose(
             np.array(points_named), points, equal_nan=True))
 
+    def test_read_points_field_names_iterable(self):
+        # field_names may be any iterable, including one that can be read only once
+        for make_names in (lambda: (name for name in ['x', 'z']),
+                           lambda: map(str, ['x', 'z']),
+                           lambda: iter(('x', 'z'))):
+            pcd_points = point_cloud2.read_points(pcd, field_names=make_names())
+            self.assertEqual(pcd_points.dtype.names, ('x', 'z'))
+            self.assertEqual(len(pcd_points), len(points))
+            points_named = point_cloud2.read_points_list(pcd, field_names=make_names())
+            self.assertEqual(points_named[0]._fields, ('x', 'z'))
+            self.assertTrue(np.allclose(
+                np.array(points_named), points[:, [0, 2]], equal_nan=True))
+            pcd_numpy = point_cloud2.read_points_numpy(pcd, field_names=make_names())
+            self.assertTrue(np.allclose(pcd_numpy, points[:, [0, 2]], equal_nan=True))
+        # A name the cloud does not have is still reported by read_points()
+        with self.assertRaisesRegex(AssertionError, 'not in the fields'):
+            point_cloud2.read_points_list(pcd, field_names='intensity')
+
+    def test_create_cloud_fields_iterable(self):
+        # fields may be any iterable, including one that can be read only once
+        for cloud_points in (pylist, points, point_cloud2.read_points(pcd)):
+            cloud = point_cloud2.create_cloud(
+                Header(frame_id='frame'), (field for field in fields), cloud_points)
+            self.assertEqual(cloud.fields, fields)
+            self.assertEqual(cloud.point_step, 12)
+            self.assertTrue(np.allclose(
+                point_cloud2.read_points_numpy(cloud), points, equal_nan=True))
+
     def test_read_points_organized(self):
         # Checks if organized clouds are handled correctly
         # Test if it is converted into a unorganized one by default
