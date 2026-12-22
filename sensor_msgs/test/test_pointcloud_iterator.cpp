@@ -31,12 +31,9 @@
 
 #include <gtest/gtest.h>
 
-<<<<<<< HEAD
-=======
 #include <cstddef>
 #include <cstdint>
 #include <limits>
->>>>>>> a05dd23 (Extend sizeOfPointField to support additional data types (#367))
 #include <vector>
 
 #include "sensor_msgs/msg/point_cloud2.hpp"
