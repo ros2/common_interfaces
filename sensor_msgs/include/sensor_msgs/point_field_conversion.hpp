@@ -36,6 +36,8 @@
 
 #include <sensor_msgs/msg/point_field.hpp>
 #include <cstdint>
+#include <cstring>
+#include <type_traits>
 
 /**
   * \brief  This file provides a type to enum mapping for the different
@@ -223,7 +225,15 @@ template<int point_field_type, typename T>
 inline T readPointCloud2BufferValue(const unsigned char * data_ptr)
 {
   typedef typename pointFieldTypeAsType<point_field_type>::type type;
-  return static_cast<T>(*(reinterpret_cast<type const *>(data_ptr)));
+  if constexpr (std::is_same<type, bool>::value) {
+    // Reading a byte other than 0 or 1 as bool is undefined, so treat any non-zero byte as true
+    return static_cast<T>(*data_ptr != 0);
+  } else {
+    // Copy the bytes, because fields in a packed cloud are not always aligned for their type
+    type value;
+    std::memcpy(&value, data_ptr, sizeof(type));
+    return static_cast<T>(value);
+  }
 }
 
 /**
