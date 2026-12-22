@@ -14,6 +14,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(builtin_interfaces REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(rcpputils REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 find_package(std_msgs REQUIRED)
 
@@ -64,29 +65,41 @@ if(BUILD_TESTING)
 endif()
 
 if(TARGET "${cpp_typesupport_target}")
-  add_library(${PROJECT_NAME}_library INTERFACE)
-  target_include_directories(${PROJECT_NAME}_library INTERFACE
+  add_library(${PROJECT_NAME}_library SHARED
+    src/point_cloud2_helpers.cpp)
+  target_include_directories(${PROJECT_NAME}_library PUBLIC
   "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
   "$<INSTALL_INTERFACE:include/${PROJECT_NAME}>")
-  target_link_libraries(${PROJECT_NAME}_library INTERFACE
-  "${cpp_typesupport_target}")
+  target_link_libraries(${PROJECT_NAME}_library
+    PUBLIC "${cpp_typesupport_target}"
+    PRIVATE rcpputils::rcpputils)
+  target_compile_definitions(${PROJECT_NAME}_library PRIVATE
+    SENSOR_MSGS_BUILDING_DLL
+  )
 
   install(DIRECTORY include/
     DESTINATION include/${PROJECT_NAME}
   )
   install(
     TARGETS ${PROJECT_NAME}_library EXPORT export_${PROJECT_NAME}
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+    RUNTIME DESTINATION bin
+    INCLUDES DESTINATION include
   )
 
   # Export modern CMake targets
-  ament_export_targets(export_${PROJECT_NAME})
+  ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
 
   if(BUILD_TESTING)
+    find_package(rcpputils REQUIRED)
     ament_add_gtest(test_sensor_msgs
       test/test_fill_image.cpp
       test/test_image_encodings.cpp
-      test/test_pointcloud_iterator.cpp)
-    target_link_libraries(test_sensor_msgs ${PROJECT_NAME}_library)
+      test/test_pointcloud_iterator.cpp
+      test/test_pointcloud2_layout.cpp
+      test/test_pointcloud2_helpers.cpp)
+    target_link_libraries(test_sensor_msgs ${PROJECT_NAME}_library rcpputils::rcpputils)
   endif()
 endif()
 

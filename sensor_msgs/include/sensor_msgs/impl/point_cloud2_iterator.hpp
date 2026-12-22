@@ -43,6 +43,8 @@
 #include <string>
 #include <vector>
 
+#include <sensor_msgs/point_cloud2_helpers.hpp>
+
 /**
  * \brief Private implementation used by PointCloud2Iterator
  * \author Vincent Rabaud
@@ -50,38 +52,6 @@
 
 namespace
 {
-/** Return the size of a datatype (which is an enum of sensor_msgs::msg::PointField::) in bytes
- * @param datatype one of the enums of sensor_msgs::msg::PointField::
- */
-inline int sizeOfPointField(int datatype)
-{
-  if ((datatype == sensor_msgs::msg::PointField::BOOL) ||  // NOLINT
-    (datatype == sensor_msgs::msg::PointField::INT8) ||
-    (datatype == sensor_msgs::msg::PointField::UINT8))
-  {
-    return 1;
-  } else if ((datatype == sensor_msgs::msg::PointField::INT16) ||  // NOLINT
-    (datatype == sensor_msgs::msg::PointField::UINT16))
-  {
-    return 2;
-  } else if ((datatype == sensor_msgs::msg::PointField::INT32) ||  // NOLINT
-    (datatype == sensor_msgs::msg::PointField::UINT32) ||
-    (datatype == sensor_msgs::msg::PointField::FLOAT32))
-  {
-    return 4;
-  } else if ((datatype == sensor_msgs::msg::PointField::INT64) ||  // NOLINT
-    (datatype == sensor_msgs::msg::PointField::UINT64) ||
-    (datatype == sensor_msgs::msg::PointField::FLOAT64))
-  {
-    return 8;
-  } else {
-    std::stringstream err;
-    err << "PointField of type " << datatype << " does not exist";
-    throw std::runtime_error(err.str());
-  }
-  return -1;
-}
-
 /** Private function that adds a PointField to the "fields" member of a PointCloud2
  * @param cloud_msg the PointCloud2 to add a field to
  * @param name the name of the field
@@ -103,7 +73,11 @@ inline int addPointField(
   cloud_msg.fields.push_back(point_field);
 
   // Update the offset
-  return offset + point_field.count * sizeOfPointField(datatype);
+  const auto field_width = sensor_msgs::sizeOfPointField(point_field);
+  if (!field_width) {
+    throw std::runtime_error(field_width.error());
+  }
+  return offset + point_field.count * *field_width;
 }
 }  // namespace
 
@@ -222,13 +196,13 @@ inline void PointCloud2Modifier::setPointCloud2FieldsByString(int n_fields, ...)
         cloud_msg_, "y", 1, sensor_msgs::msg::PointField::FLOAT32, offset);
       offset = addPointField(
         cloud_msg_, "z", 1, sensor_msgs::msg::PointField::FLOAT32, offset);
-      offset += sizeOfPointField(sensor_msgs::msg::PointField::FLOAT32);
+      offset += *sizeOfPointFieldType(sensor_msgs::msg::PointField::FLOAT32);
     } else {
       if ((field_name == "rgb") || (field_name == "rgba")) {
         offset = addPointField(
           cloud_msg_, field_name, 1, sensor_msgs::msg::PointField::FLOAT32,
           offset);
-        offset += 3 * sizeOfPointField(sensor_msgs::msg::PointField::FLOAT32);
+        offset += 3 * *sizeOfPointFieldType(sensor_msgs::msg::PointField::FLOAT32);
       } else {
         va_end(vl);
         throw std::runtime_error("Field " + field_name + " does not exist");
