@@ -50,6 +50,13 @@ namespace sensor_msgs
  */
 template<int>
 struct pointFieldTypeAsType {};
+/** \brief Concrete templatization of Enum to type for BOOL */
+template<>
+struct pointFieldTypeAsType<sensor_msgs::msg::PointField::BOOL>
+{
+  /** Enum to type for BOOL -> bool */
+  typedef bool type;
+};
 /** \brief Concrete templatization of Enum to type for INT8 */
 template<>
 struct pointFieldTypeAsType<sensor_msgs::msg::PointField::INT8>
@@ -92,6 +99,20 @@ struct pointFieldTypeAsType<sensor_msgs::msg::PointField::UINT32>
   /** Enum to type for UINT32 -> uint32_t */
   typedef uint32_t type;
 };
+/** \brief Concrete templatization of Enum to type for INT64 */
+template<>
+struct pointFieldTypeAsType<sensor_msgs::msg::PointField::INT64>
+{
+  /** Enum to type for INT64 -> int64_t */
+  typedef int64_t type;
+};
+/** \brief Concrete templatization of Enum to type for UINT64 */
+template<>
+struct pointFieldTypeAsType<sensor_msgs::msg::PointField::UINT64>
+{
+  /** Enum to type for UINT64 -> uint64_t */
+  typedef uint64_t type;
+};
 /** \brief Concrete templatization of Enum to type for FLOAT32 */
 template<>
 struct pointFieldTypeAsType<sensor_msgs::msg::PointField::FLOAT32>
@@ -112,6 +133,13 @@ struct pointFieldTypeAsType<sensor_msgs::msg::PointField::FLOAT64>
  */
 template<typename T>
 struct typeAsPointFieldType {};
+/** \brief Concrete templatization of type to enum for bool */
+template<>
+struct typeAsPointFieldType<bool>
+{
+  /** Type to enum for bool -> BOOL */
+  static const uint8_t value = sensor_msgs::msg::PointField::BOOL;
+};
 /** \brief Concrete templatization of type to enum for int8_t */
 template<>
 struct typeAsPointFieldType<int8_t>
@@ -154,6 +182,20 @@ struct typeAsPointFieldType<uint32_t>
   /** Type to enum for uint32_t -> UINT32 */
   static const uint8_t value = sensor_msgs::msg::PointField::UINT32;
 };
+/** \brief Concrete templatization of type to enum for int64_t */
+template<>
+struct typeAsPointFieldType<int64_t>
+{
+  /** Type to enum for int64_t -> INT64 */
+  static const uint8_t value = sensor_msgs::msg::PointField::INT64;
+};
+/** \brief Concrete templatization of type to enum for uint64_t */
+template<>
+struct typeAsPointFieldType<uint64_t>
+{
+  /** Type to enum for uint64_t -> UINT64 */
+  static const uint8_t value = sensor_msgs::msg::PointField::UINT64;
+};
 /** \brief Concrete templatization of type to enum for float */
 template<>
 struct typeAsPointFieldType<float>
@@ -195,6 +237,8 @@ template<typename T>
 inline T readPointCloud2BufferValue(const unsigned char * data_ptr, const unsigned char datatype)
 {
   switch (datatype) {
+    case sensor_msgs::msg::PointField::BOOL:
+      return readPointCloud2BufferValue<sensor_msgs::msg::PointField::BOOL, T>(data_ptr);
     case sensor_msgs::msg::PointField::INT8:
       return readPointCloud2BufferValue<sensor_msgs::msg::PointField::INT8, T>(data_ptr);
     case sensor_msgs::msg::PointField::UINT8:
@@ -207,6 +251,10 @@ inline T readPointCloud2BufferValue(const unsigned char * data_ptr, const unsign
       return readPointCloud2BufferValue<sensor_msgs::msg::PointField::INT32, T>(data_ptr);
     case sensor_msgs::msg::PointField::UINT32:
       return readPointCloud2BufferValue<sensor_msgs::msg::PointField::UINT32, T>(data_ptr);
+    case sensor_msgs::msg::PointField::INT64:
+      return readPointCloud2BufferValue<sensor_msgs::msg::PointField::INT64, T>(data_ptr);
+    case sensor_msgs::msg::PointField::UINT64:
+      return readPointCloud2BufferValue<sensor_msgs::msg::PointField::UINT64, T>(data_ptr);
     case sensor_msgs::msg::PointField::FLOAT32:
       return readPointCloud2BufferValue<sensor_msgs::msg::PointField::FLOAT32, T>(data_ptr);
     case sensor_msgs::msg::PointField::FLOAT64:
