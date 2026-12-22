@@ -106,6 +106,27 @@ struct pointFieldTypeAsType<sensor_msgs::msg::PointField::FLOAT64>
   /** Enum to type for FLOAT64 -> double */
   typedef double type;
 };
+/** \brief Concrete templatization of Enum to type for INT64 */
+template<>
+struct pointFieldTypeAsType<sensor_msgs::msg::PointField::INT64>
+{
+  /** Enum to type for INT64 -> int64_t */
+  typedef int64_t type;
+};
+/** \brief Concrete templatization of Enum to type for UINT64 */
+template<>
+struct pointFieldTypeAsType<sensor_msgs::msg::PointField::UINT64>
+{
+  /** Enum to type for UINT64 -> uint64_t */
+  typedef uint64_t type;
+};
+/** \brief Concrete templatization of Enum to type for BOOL */
+template<>
+struct pointFieldTypeAsType<sensor_msgs::msg::PointField::BOOL>
+{
+  /** Enum to type for BOOL -> bool */
+  typedef bool type;
+};
 
 /**
  * \brief Type to enum mapping.
@@ -168,6 +189,27 @@ struct typeAsPointFieldType<double>
   /** Type to enum for double -> FLOAT64 */
   static const uint8_t value = sensor_msgs::msg::PointField::FLOAT64;
 };
+/** \brief Concrete templatization of type to enum for int64_t */
+template<>
+struct typeAsPointFieldType<int64_t>
+{
+  /** Type to enum for int64_t -> INT64 */
+  static const uint8_t value = sensor_msgs::msg::PointField::INT64;
+};
+/** \brief Concrete templatization of type to enum for uint64_t */
+template<>
+struct typeAsPointFieldType<uint64_t>
+{
+  /** Type to enum for uint64_t -> UINT64 */
+  static const uint8_t value = sensor_msgs::msg::PointField::UINT64;
+};
+/** \brief Concrete templatization of type to enum for bool */
+template<>
+struct typeAsPointFieldType<bool>
+{
+  /** Type to enum for bool -> BOOL */
+  static const uint8_t value = sensor_msgs::msg::PointField::BOOL;
+};
 
 /**
  * \brief Converts a value at the given pointer position, interpreted as the datatype
@@ -211,6 +253,12 @@ inline T readPointCloud2BufferValue(const unsigned char * data_ptr, const unsign
       return readPointCloud2BufferValue<sensor_msgs::msg::PointField::FLOAT32, T>(data_ptr);
     case sensor_msgs::msg::PointField::FLOAT64:
       return readPointCloud2BufferValue<sensor_msgs::msg::PointField::FLOAT64, T>(data_ptr);
+    case sensor_msgs::msg::PointField::INT64:
+      return readPointCloud2BufferValue<sensor_msgs::msg::PointField::INT64, T>(data_ptr);
+    case sensor_msgs::msg::PointField::UINT64:
+      return readPointCloud2BufferValue<sensor_msgs::msg::PointField::UINT64, T>(data_ptr);
+    case sensor_msgs::msg::PointField::BOOL:
+      return readPointCloud2BufferValue<sensor_msgs::msg::PointField::BOOL, T>(data_ptr);
   }
   // This should never be reached, but return statement added to avoid compiler warning. (#84)
   return T();
