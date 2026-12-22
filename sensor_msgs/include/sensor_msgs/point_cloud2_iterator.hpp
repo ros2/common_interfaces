@@ -245,7 +245,7 @@ private:
    * @param field_name the name of the field to iterate upon
    * @return the offset at which the field is found
    */
-  int set_field(const sensor_msgs::msg::PointCloud2 & cloud_msg, const std::string & field_name);
+  size_t set_field(const sensor_msgs::msg::PointCloud2 & cloud_msg, const std::string & field_name);
 
   /** The "point_step" of the original cloud */
   int point_step_;
