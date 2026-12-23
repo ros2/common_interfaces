@@ -2,8 +2,8 @@
 Changelog for package sensor_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+5.12.0 (2026-12-23)
+-------------------
 * Support INT64, UINT64 and BOOL in point_field_conversion.hpp (`#369 <https://github.com/ros2/common_interfaces/issues/369>`_)
   Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
 * Extend sizeOfPointField to support additional data types (`#367 <https://github.com/ros2/common_interfaces/issues/367>`_)

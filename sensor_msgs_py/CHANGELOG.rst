@@ -2,8 +2,8 @@
 Changelog for package sensor_msgs_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+5.12.0 (2026-12-23)
+-------------------
 * Support INT64, UINT64 and BOOL in sensor_msgs_py point clouds (`#366 <https://github.com/ros2/common_interfaces/issues/366>`_)
   Generated-by: OpenAI Codex (GPT-6)
 * Read field_names and fields only once in point_cloud2 (`#364 <https://github.com/ros2/common_interfaces/issues/364>`_)
