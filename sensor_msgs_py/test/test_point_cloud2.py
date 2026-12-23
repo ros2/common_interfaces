@@ -232,6 +232,34 @@ class TestPointCloud2Methods(unittest.TestCase):
         self.assertTrue(np.allclose(
             np.array(points_named), points, equal_nan=True))
 
+    def test_read_points_field_names_iterable(self):
+        # field_names may be any iterable, including one that can be read only once
+        for make_names in (lambda: (name for name in ['x', 'z']),
+                           lambda: map(str, ['x', 'z']),
+                           lambda: iter(('x', 'z'))):
+            pcd_points = point_cloud2.read_points(pcd, field_names=make_names())
+            self.assertEqual(pcd_points.dtype.names, ('x', 'z'))
+            self.assertEqual(len(pcd_points), len(points))
+            points_named = point_cloud2.read_points_list(pcd, field_names=make_names())
+            self.assertEqual(points_named[0]._fields, ('x', 'z'))
+            self.assertTrue(np.allclose(
+                np.array(points_named), points[:, [0, 2]], equal_nan=True))
+            pcd_numpy = point_cloud2.read_points_numpy(pcd, field_names=make_names())
+            self.assertTrue(np.allclose(pcd_numpy, points[:, [0, 2]], equal_nan=True))
+        # A name the cloud does not have is still reported by read_points()
+        with self.assertRaisesRegex(AssertionError, 'not in the fields'):
+            point_cloud2.read_points_list(pcd, field_names='intensity')
+
+    def test_create_cloud_fields_iterable(self):
+        # fields may be any iterable, including one that can be read only once
+        for cloud_points in (pylist, points, point_cloud2.read_points(pcd)):
+            cloud = point_cloud2.create_cloud(
+                Header(frame_id='frame'), (field for field in fields), cloud_points)
+            self.assertEqual(cloud.fields, fields)
+            self.assertEqual(cloud.point_step, 12)
+            self.assertTrue(np.allclose(
+                point_cloud2.read_points_numpy(cloud), points, equal_nan=True))
+
     def test_read_points_organized(self):
         # Checks if organized clouds are handled correctly
         # Test if it is converted into a unorganized one by default
@@ -269,6 +297,19 @@ class TestPointCloud2Methods(unittest.TestCase):
             all(np.allclose(pcd_points[name], struct_points[name], equal_nan=True)
                 for name in struct_points.dtype.names))
         self.assertEqual(struct_points.dtype, pcd_points.dtype)
+
+    def test_create_read_cloud_int64_uint64_bool(self):
+        fields = [
+            PointField(name='offset', offset=0, datatype=PointField.INT64, count=1),
+            PointField(name='stamp', offset=8, datatype=PointField.UINT64, count=1),
+            PointField(name='valid', offset=16, datatype=PointField.BOOL, count=1),
+        ]
+        points = np.array(
+            [(-(2**63), 2**64 - 1, True), (2**63 - 1, 0, False)],
+            dtype=[('offset', np.int64), ('stamp', np.uint64), ('valid', np.bool_)])
+        cloud = point_cloud2.create_cloud(Header(), fields, points)
+        self.assertEqual(cloud.point_step, 17)
+        np.testing.assert_array_equal(point_cloud2.read_points(cloud), points)
 
     def test_read_points_non_one_count(self):
         pcd_points = point_cloud2.read_points_numpy(pcd5)
@@ -374,6 +415,31 @@ class TestPointCloud2Methods(unittest.TestCase):
         # Deserialize point cloud
         reconstructed_points = point_cloud2.read_points_numpy(pc)
         self.assertTrue(np.allclose(points, reconstructed_points, equal_nan=True))
+
+    def test_read_points_foreign_byte_order(self):
+        # Store the points in the byte order opposite to this machine's
+        foreign_order = '>' if sys.byteorder == 'little' else '<'
+        foreign_points = points.astype(np.dtype(np.float32).newbyteorder(foreign_order))
+        data = foreign_points.tobytes()
+        pc = PointCloud2(
+            header=Header(frame_id='frame'),
+            height=1,
+            width=foreign_points.shape[0],
+            is_dense=False,
+            is_bigendian=foreign_order == '>',
+            fields=fields,
+            point_step=12,
+            row_step=12 * foreign_points.shape[0],
+            data=data)
+
+        # Reading must not change the message, so every read gives the same points
+        for _ in range(2):
+            self.assertTrue(np.allclose(
+                points, point_cloud2.read_points_numpy(pc), equal_nan=True))
+        self.assertTrue(np.allclose(
+            points[:, :1], point_cloud2.read_points_numpy(pc, field_names=['x']),
+            equal_nan=True))
+        self.assertEqual(bytes(pc.data), data)
 
 
 if __name__ == '__main__':

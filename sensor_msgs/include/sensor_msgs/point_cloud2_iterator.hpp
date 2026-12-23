@@ -163,7 +163,10 @@ public:
    *        "rgba" (4 uchar stacked in a float), "intensity" (float)
    * @return void
    *
-   * WARNING: THIS FUNCTION ADDS ANY NECESSARY PADDING TRANSPARENTLY
+   * WARNING: THIS FUNCTION ADDS ANY NECESSARY PADDING TRANSPARENTLY.
+   * For example, adding `"xyz"` followed by `"intensity"` places `"intensity"` at offset 16 with
+   * a `point_step` of 32 (matching `pcl::PointXYZI` 16-byte alignment), which differs from
+   * `convertPointCloudToPointCloud2` (offset 12, stride 16).
    */
   void setPointCloud2FieldsByString(int n_fields, ...);
 

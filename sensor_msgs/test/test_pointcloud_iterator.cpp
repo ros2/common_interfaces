@@ -33,6 +33,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 #include "sensor_msgs/msg/point_cloud2.hpp"
@@ -194,6 +195,54 @@ TEST(sensor_msgs, PointCloud2IteratorEmpty)
   EXPECT_FALSE(iter_r != iter_r.end());
 }
 
+TEST(sensor_msgs, PointCloud2IteratorBoolInt64Uint64)
+{
+  sensor_msgs::msg::PointCloud2 cloud_msg;
+  sensor_msgs::PointCloud2Modifier modifier(cloud_msg);
+  modifier.setPointCloud2Fields(
+    3,
+    "valid", 1, sensor_msgs::msg::PointField::BOOL,
+    "offset", 1, sensor_msgs::msg::PointField::INT64,
+    "stamp", 1, sensor_msgs::msg::PointField::UINT64);
+
+  // BOOL takes 1 byte, INT64 and UINT64 take 8 bytes each
+  ASSERT_EQ(3u, cloud_msg.fields.size());
+  EXPECT_EQ(0u, cloud_msg.fields[0].offset);
+  EXPECT_EQ(1u, cloud_msg.fields[1].offset);
+  EXPECT_EQ(9u, cloud_msg.fields[2].offset);
+  EXPECT_EQ(17u, cloud_msg.point_step);
+
+  // Write and read back values through the iterators
+  modifier.resize(2);
+  EXPECT_EQ(2u * 17u, cloud_msg.data.size());
+  const bool valid[] = {true, false};
+  const int64_t offset[] = {std::numeric_limits<int64_t>::min(),
+    std::numeric_limits<int64_t>::max()};
+  const uint64_t stamp[] = {std::numeric_limits<uint64_t>::max(), 0u};
+  {
+    sensor_msgs::PointCloud2Iterator<bool> iter_valid(cloud_msg, "valid");
+    sensor_msgs::PointCloud2Iterator<int64_t> iter_offset(cloud_msg, "offset");
+    sensor_msgs::PointCloud2Iterator<uint64_t> iter_stamp(cloud_msg, "stamp");
+    for (size_t i = 0; i < 2; ++i, ++iter_valid, ++iter_offset, ++iter_stamp) {
+      *iter_valid = valid[i];
+      *iter_offset = offset[i];
+      *iter_stamp = stamp[i];
+    }
+  }
+  const sensor_msgs::msg::PointCloud2 & const_cloud_msg = cloud_msg;
+  sensor_msgs::PointCloud2ConstIterator<bool> iter_valid(const_cloud_msg, "valid");
+  sensor_msgs::PointCloud2ConstIterator<int64_t> iter_offset(const_cloud_msg, "offset");
+  sensor_msgs::PointCloud2ConstIterator<uint64_t> iter_stamp(const_cloud_msg, "stamp");
+  size_t i = 0;
+  for (; iter_valid != iter_valid.end(); ++i, ++iter_valid, ++iter_offset, ++iter_stamp) {
+    ASSERT_LT(i, 2u);
+    EXPECT_EQ(valid[i], *iter_valid);
+    EXPECT_EQ(offset[i], *iter_offset);
+    EXPECT_EQ(stamp[i], *iter_stamp);
+  }
+  EXPECT_EQ(2u, i);
+}
+
 TEST(sensor_msgs, PointCloud2IteratorIntensity)
 {
   size_t n_points = 4;
@@ -207,18 +256,24 @@ TEST(sensor_msgs, PointCloud2IteratorIntensity)
   EXPECT_EQ(cloud_msg.fields[0].name, "x");
   EXPECT_EQ(cloud_msg.fields[0].offset, 0u);
   EXPECT_EQ(cloud_msg.fields[0].datatype, sensor_msgs::msg::PointField::FLOAT32);
+  EXPECT_EQ(cloud_msg.fields[0].count, 1u);
   EXPECT_EQ(cloud_msg.fields[1].name, "y");
   EXPECT_EQ(cloud_msg.fields[1].offset, 4u);
   EXPECT_EQ(cloud_msg.fields[1].datatype, sensor_msgs::msg::PointField::FLOAT32);
+  EXPECT_EQ(cloud_msg.fields[1].count, 1u);
   EXPECT_EQ(cloud_msg.fields[2].name, "z");
   EXPECT_EQ(cloud_msg.fields[2].offset, 8u);
   EXPECT_EQ(cloud_msg.fields[2].datatype, sensor_msgs::msg::PointField::FLOAT32);
+  EXPECT_EQ(cloud_msg.fields[2].count, 1u);
   EXPECT_EQ(cloud_msg.fields[3].name, "intensity");
   EXPECT_EQ(cloud_msg.fields[3].offset, 16u);
   EXPECT_EQ(cloud_msg.fields[3].datatype, sensor_msgs::msg::PointField::FLOAT32);
+  EXPECT_EQ(cloud_msg.fields[3].count, 1u);
   EXPECT_EQ(cloud_msg.point_step, 32u);
+  EXPECT_EQ(cloud_msg.row_step, n_points * 32u);
 
   modifier.resize(n_points);
+  EXPECT_EQ(cloud_msg.row_step, n_points * 32u);
   EXPECT_EQ(cloud_msg.data.size(), n_points * 32u);
 
   float point_data_raw[] = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f, 8.0f, 9.0f, 10.0f, 11.0f,
@@ -250,4 +305,81 @@ TEST(sensor_msgs, PointCloud2IteratorIntensity)
     EXPECT_EQ(*const_iter_z, point_data_raw[3 * i + 2]);
     EXPECT_EQ(*const_iter_i, intensity_raw[i]);
   }
+}
+
+TEST(sensor_msgs, PointCloud2IteratorIntensityDefaultCloud)
+{
+  sensor_msgs::msg::PointCloud2 cloud_msg;
+  sensor_msgs::PointCloud2Modifier modifier(cloud_msg);
+  modifier.setPointCloud2FieldsByString(2, "xyz", "intensity");
+
+  ASSERT_EQ(cloud_msg.fields.size(), 4u);
+  EXPECT_EQ(cloud_msg.fields[3].name, "intensity");
+  EXPECT_EQ(cloud_msg.fields[3].offset, 16u);
+  EXPECT_EQ(cloud_msg.fields[3].datatype, sensor_msgs::msg::PointField::FLOAT32);
+  EXPECT_EQ(cloud_msg.fields[3].count, 1u);
+  EXPECT_EQ(cloud_msg.point_step, 32u);
+  EXPECT_EQ(cloud_msg.row_step, 0u);
+  EXPECT_TRUE(cloud_msg.data.empty());
+
+  const size_t n_points = 3;
+  modifier.resize(n_points);
+  EXPECT_EQ(cloud_msg.width, static_cast<uint32_t>(n_points));
+  EXPECT_EQ(cloud_msg.height, 1u);
+  EXPECT_EQ(cloud_msg.row_step, n_points * 32u);
+  EXPECT_EQ(cloud_msg.data.size(), n_points * 32u);
+
+  {
+    sensor_msgs::PointCloud2Iterator<float> iter_x(cloud_msg, "x");
+    sensor_msgs::PointCloud2Iterator<float> iter_i(cloud_msg, "intensity");
+    for (size_t i = 0; i < n_points; ++i, ++iter_x, ++iter_i) {
+      *iter_x = static_cast<float>(i + 1);
+      *iter_i = static_cast<float>((i + 1) * 10);
+    }
+  }
+
+  const sensor_msgs::msg::PointCloud2 & const_cloud = cloud_msg;
+  sensor_msgs::PointCloud2ConstIterator<float> const_x(const_cloud, "x");
+  sensor_msgs::PointCloud2ConstIterator<float> const_i(const_cloud, "intensity");
+  for (size_t i = 0; i < n_points; ++i, ++const_x, ++const_i) {
+    EXPECT_FLOAT_EQ(*const_x, static_cast<float>(i + 1));
+    EXPECT_FLOAT_EQ(*const_i, static_cast<float>((i + 1) * 10));
+  }
+}
+
+TEST(sensor_msgs, PointCloud2IteratorIntensityStandalone)
+{
+  const size_t n_points = 3;
+  sensor_msgs::msg::PointCloud2 cloud_msg;
+  sensor_msgs::PointCloud2Modifier modifier(cloud_msg);
+  modifier.setPointCloud2FieldsByString(1, "intensity");
+
+  ASSERT_EQ(cloud_msg.fields.size(), 1u);
+  EXPECT_EQ(cloud_msg.fields[0].name, "intensity");
+  EXPECT_EQ(cloud_msg.fields[0].offset, 0u);
+  EXPECT_EQ(cloud_msg.fields[0].datatype, sensor_msgs::msg::PointField::FLOAT32);
+  EXPECT_EQ(cloud_msg.fields[0].count, 1u);
+  EXPECT_EQ(cloud_msg.point_step, 16u);
+  EXPECT_EQ(cloud_msg.row_step, 0u);
+
+  modifier.resize(n_points);
+  EXPECT_EQ(cloud_msg.row_step, n_points * 16u);
+  EXPECT_EQ(cloud_msg.data.size(), n_points * 16u);
+
+  const float intensities[] = {10.0f, 20.0f, 30.0f};
+  {
+    sensor_msgs::PointCloud2Iterator<float> iter_i(cloud_msg, "intensity");
+    for (size_t i = 0; i < n_points; ++i, ++iter_i) {
+      *iter_i = intensities[i];
+    }
+  }
+
+  const sensor_msgs::msg::PointCloud2 & const_cloud = cloud_msg;
+  sensor_msgs::PointCloud2ConstIterator<float> const_i(const_cloud, "intensity");
+  size_t idx = 0;
+  for (; const_i != const_i.end(); ++idx, ++const_i) {
+    ASSERT_LT(idx, n_points);
+    EXPECT_FLOAT_EQ(*const_i, intensities[idx]);
+  }
+  EXPECT_EQ(idx, n_points);
 }

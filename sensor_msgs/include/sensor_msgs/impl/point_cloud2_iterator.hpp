@@ -55,7 +55,8 @@ namespace
  */
 inline int sizeOfPointField(int datatype)
 {
-  if ((datatype == sensor_msgs::msg::PointField::INT8) ||
+  if ((datatype == sensor_msgs::msg::PointField::BOOL) ||  // NOLINT
+    (datatype == sensor_msgs::msg::PointField::INT8) ||
     (datatype == sensor_msgs::msg::PointField::UINT8))
   {
     return 1;
@@ -68,7 +69,10 @@ inline int sizeOfPointField(int datatype)
     (datatype == sensor_msgs::msg::PointField::FLOAT32))
   {
     return 4;
-  } else if (datatype == sensor_msgs::msg::PointField::FLOAT64) {
+  } else if ((datatype == sensor_msgs::msg::PointField::INT64) ||  // NOLINT
+    (datatype == sensor_msgs::msg::PointField::UINT64) ||
+    (datatype == sensor_msgs::msg::PointField::FLOAT64))
+  {
     return 8;
   } else {
     std::stringstream err;
@@ -218,12 +222,14 @@ inline void PointCloud2Modifier::setPointCloud2FieldsByString(int n_fields, ...)
         cloud_msg_, "y", 1, sensor_msgs::msg::PointField::FLOAT32, offset);
       offset = addPointField(
         cloud_msg_, "z", 1, sensor_msgs::msg::PointField::FLOAT32, offset);
+      // Pad x/y/z (12 bytes) to 16-byte alignment so subsequent fields start at offset 16
       offset += sizeOfPointField(sensor_msgs::msg::PointField::FLOAT32);
     } else {
       if ((field_name == "rgb") || (field_name == "rgba") || (field_name == "intensity")) {
         offset = addPointField(
           cloud_msg_, field_name, 1, sensor_msgs::msg::PointField::FLOAT32,
           offset);
+        // Pad the 4-byte field to 16 bytes (matching pcl::PointXYZRGB / pcl::PointXYZI)
         offset += 3 * sizeOfPointField(sensor_msgs::msg::PointField::FLOAT32);
       } else {
         va_end(vl);
