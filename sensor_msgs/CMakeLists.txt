@@ -85,6 +85,7 @@ if(TARGET "${cpp_typesupport_target}")
     ament_add_gtest(test_sensor_msgs
       test/test_fill_image.cpp
       test/test_image_encodings.cpp
+      test/test_point_field_conversion.cpp
       test/test_pointcloud_iterator.cpp)
     target_link_libraries(test_sensor_msgs ${PROJECT_NAME}_library)
   endif()
