@@ -2,6 +2,31 @@
 Changelog for package sensor_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Extend sizeOfPointField to support additional data types (backport `#367 <https://github.com/ros2/common_interfaces/issues/367>`_) (`#370 <https://github.com/ros2/common_interfaces/issues/370>`_)
+  (cherry picked from commit a05dd23dc59d9c455a37e6854ed11335381030f9)
+  Co-authored-by: Martin Pecka <peci1@seznam.cz>
+  Co-authored-by: Alejandro Hernandez Cordero <ahcorde@gmail.com>
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Remove ADD_LINTER_TESTS from generated-code lint on interface packages (`#351 <https://github.com/ros2/common_interfaces/issues/351>`_) (`#363 <https://github.com/ros2/common_interfaces/issues/363>`_)
+  rosidl_generate_interfaces(... ADD_LINTER_TESTS) makes the generator
+  lint its own generated C/C++/Python message bindings (cpplint,
+  cppcheck, uncrustify, mypy) as part of every colcon test run of this
+  package. That check belongs to the generator test suite
+  (ros2/rosidl rosidl_generator_tests), which exists to catch style
+  regressions in the generator itself - it is not actionable from an
+  interface package, since any failure here is a rosidl bug, not
+  something this package can fix.
+  On CI dashboards this shows up as a large, mostly-fixed chunk of test
+  wall-clock time spent relinting generated code on every build,
+  disproportionately so on Windows where each lint invocation is a
+  separate subprocess spawn. See
+  https://github.com/mjcarroll/ros-project-management/issues/19 for the
+  measurements.
+  (cherry picked from commit 803f3d532cbfbabd4fdf1b35a8bcd9aa6b27585f)
+* Contributors: Michael Carroll, mergify[bot]
+
 5.9.4 (2026-10-22)
 ------------------
 * Fix PointCloud2Iterator on an empty cloud (`#348 <https://github.com/ros2/common_interfaces/issues/348>`_) (`#350 <https://github.com/ros2/common_interfaces/issues/350>`_)
