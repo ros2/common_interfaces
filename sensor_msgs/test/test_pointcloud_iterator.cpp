@@ -31,6 +31,9 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <vector>
 
 #include "sensor_msgs/msg/point_cloud2.hpp"
@@ -189,4 +192,52 @@ TEST(sensor_msgs, PointCloud2IteratorEmpty)
   EXPECT_FALSE(iter_z != iter_z.end());
   sensor_msgs::PointCloud2ConstIterator<uint8_t> iter_r(const_cloud_msg, "r");
   EXPECT_FALSE(iter_r != iter_r.end());
+}
+
+TEST(sensor_msgs, PointCloud2IteratorBoolInt64Uint64)
+{
+  sensor_msgs::msg::PointCloud2 cloud_msg;
+  sensor_msgs::PointCloud2Modifier modifier(cloud_msg);
+  modifier.setPointCloud2Fields(
+    3,
+    "valid", 1, sensor_msgs::msg::PointField::BOOL,
+    "offset", 1, sensor_msgs::msg::PointField::INT64,
+    "stamp", 1, sensor_msgs::msg::PointField::UINT64);
+
+  // BOOL takes 1 byte, INT64 and UINT64 take 8 bytes each
+  ASSERT_EQ(3u, cloud_msg.fields.size());
+  EXPECT_EQ(0u, cloud_msg.fields[0].offset);
+  EXPECT_EQ(1u, cloud_msg.fields[1].offset);
+  EXPECT_EQ(9u, cloud_msg.fields[2].offset);
+  EXPECT_EQ(17u, cloud_msg.point_step);
+
+  // Write and read back values through the iterators
+  modifier.resize(2);
+  EXPECT_EQ(2u * 17u, cloud_msg.data.size());
+  const bool valid[] = {true, false};
+  const int64_t offset[] = {std::numeric_limits<int64_t>::min(),
+    std::numeric_limits<int64_t>::max()};
+  const uint64_t stamp[] = {std::numeric_limits<uint64_t>::max(), 0u};
+  {
+    sensor_msgs::PointCloud2Iterator<bool> iter_valid(cloud_msg, "valid");
+    sensor_msgs::PointCloud2Iterator<int64_t> iter_offset(cloud_msg, "offset");
+    sensor_msgs::PointCloud2Iterator<uint64_t> iter_stamp(cloud_msg, "stamp");
+    for (size_t i = 0; i < 2; ++i, ++iter_valid, ++iter_offset, ++iter_stamp) {
+      *iter_valid = valid[i];
+      *iter_offset = offset[i];
+      *iter_stamp = stamp[i];
+    }
+  }
+  const sensor_msgs::msg::PointCloud2 & const_cloud_msg = cloud_msg;
+  sensor_msgs::PointCloud2ConstIterator<bool> iter_valid(const_cloud_msg, "valid");
+  sensor_msgs::PointCloud2ConstIterator<int64_t> iter_offset(const_cloud_msg, "offset");
+  sensor_msgs::PointCloud2ConstIterator<uint64_t> iter_stamp(const_cloud_msg, "stamp");
+  size_t i = 0;
+  for (; iter_valid != iter_valid.end(); ++i, ++iter_valid, ++iter_offset, ++iter_stamp) {
+    ASSERT_LT(i, 2u);
+    EXPECT_EQ(valid[i], *iter_valid);
+    EXPECT_EQ(offset[i], *iter_offset);
+    EXPECT_EQ(stamp[i], *iter_stamp);
+  }
+  EXPECT_EQ(2u, i);
 }
