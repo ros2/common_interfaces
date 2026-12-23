@@ -2,8 +2,8 @@
 Changelog for package std_srvs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+5.9.5 (2026-12-23)
+------------------
 * Remove ADD_LINTER_TESTS from generated-code lint on interface packages (`#351 <https://github.com/ros2/common_interfaces/issues/351>`_) (`#363 <https://github.com/ros2/common_interfaces/issues/363>`_)
   rosidl_generate_interfaces(... ADD_LINTER_TESTS) makes the generator
   lint its own generated C/C++/Python message bindings (cpplint,

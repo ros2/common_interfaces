@@ -2,8 +2,8 @@
 Changelog for package sensor_msgs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+5.9.5 (2026-12-23)
+------------------
 * Extend sizeOfPointField to support additional data types (backport `#367 <https://github.com/ros2/common_interfaces/issues/367>`_) (`#370 <https://github.com/ros2/common_interfaces/issues/370>`_)
   (cherry picked from commit a05dd23dc59d9c455a37e6854ed11335381030f9)
   Co-authored-by: Martin Pecka <peci1@seznam.cz>
