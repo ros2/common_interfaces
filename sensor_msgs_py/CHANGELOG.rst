@@ -2,6 +2,22 @@
 Changelog for package sensor_msgs_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Support INT64, UINT64 and BOOL in sensor_msgs_py point clouds (`#366 <https://github.com/ros2/common_interfaces/issues/366>`_)
+  Generated-by: OpenAI Codex (GPT-6)
+* Read field_names and fields only once in point_cloud2 (`#364 <https://github.com/ros2/common_interfaces/issues/364>`_)
+  read_points, read_points_list and read_points_numpy read field_names
+  twice (a name or datatype check, or the namedtuple, then the selection),
+  so a generator or map gave zero points without an error. create_cloud
+  read fields twice (the dtype, then the message), so a generator gave a
+  cloud with no fields for list or structured points, or a TypeError for an
+  unstructured array. Turn both into lists first, and type field_names as
+  the Iterable the docstrings describe.
+  read_points_list now reads the points before it builds the namedtuple,
+  so a name the cloud does not have is still reported by read_points.
+* Contributors: Armaandeep Singh, Rahul Seervi
+
 5.11.0 (2026-12-11)
 -------------------
 * Keep read_points from byte-swapping the cloud's data in place (`#354 <https://github.com/ros2/common_interfaces/issues/354>`_)
