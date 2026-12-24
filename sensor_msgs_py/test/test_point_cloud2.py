@@ -290,6 +290,45 @@ class TestPointCloud2Methods(unittest.TestCase):
         pcd_points = point_cloud2.read_points_numpy(pcd6, field_names=('a', 'b'))
         self.assertTrue(pcd_points.shape == (6, 2))
 
+    def test_read_points_numpy_fields_not_typed_like_first_field(self):
+        # The requested fields share a datatype that differs from the first
+        # field's, as in lidar clouds with float32 x, y, z and uint16 channels
+        fields = [
+            PointField(name='x', offset=0, datatype=PointField.FLOAT32, count=1),
+            PointField(name='y', offset=4, datatype=PointField.FLOAT32, count=1),
+            PointField(name='z', offset=8, datatype=PointField.FLOAT32, count=1),
+            PointField(name='ring', offset=12, datatype=PointField.UINT16, count=1),
+            PointField(name='ambient', offset=14, datatype=PointField.UINT16, count=1)]
+        cloud_points = np.zeros(3, dtype=point_cloud2.dtype_from_fields(fields))
+        cloud_points['x'] = [1.0, 2.0, 3.0]
+        cloud_points['ring'] = [5, 6, 7]
+        cloud_points['ambient'] = [100, 200, 300]
+        cloud = point_cloud2.create_cloud(Header(frame_id='frame'), fields, cloud_points)
+
+        pcd_points = point_cloud2.read_points_numpy(cloud, field_names=['ring', 'ambient'])
+        self.assertEqual(pcd_points.dtype, np.uint16)
+        self.assertEqual(pcd_points.tolist(), [[5, 100], [6, 200], [7, 300]])
+
+        pcd_points = point_cloud2.read_points_numpy(cloud, field_names=['ring'])
+        self.assertEqual(pcd_points.tolist(), [[5], [6], [7]])
+
+        # Fields of different datatypes are still refused
+        with self.assertRaises(AssertionError):
+            point_cloud2.read_points_numpy(cloud, field_names=['x', 'ring'])
+
+        # Subfields of a field with count > 1 are checked as well
+        fields = [
+            PointField(name='a', offset=0, datatype=PointField.FLOAT32, count=1),
+            PointField(name='n', offset=4, datatype=PointField.FLOAT64, count=2),
+            PointField(name='c', offset=20, datatype=PointField.FLOAT32, count=1)]
+        cloud = point_cloud2.create_cloud(
+            Header(frame_id='frame'), fields,
+            np.zeros(3, dtype=point_cloud2.dtype_from_fields(fields)))
+        self.assertEqual(
+            point_cloud2.read_points_numpy(cloud, field_names=['n_0', 'n_1']).shape, (3, 2))
+        with self.assertRaises(AssertionError):
+            point_cloud2.read_points_numpy(cloud, field_names=['n_0', 'c'])
+
     def test_read_points_different_types(self):
         # Checks if the deserialization to an unstructured numpy array works
         pcd_points = point_cloud2.read_points(pcd4)

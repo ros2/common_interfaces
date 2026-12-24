@@ -153,13 +153,13 @@ def read_points_numpy(
     :param reshape_organized_cloud: Returns the array as an 2D organized point cloud if set.
     :return: Numpy array containing all points.
     """
-    if field_names is not None:
-        field_names = list(field_names)
-    assert all(cloud.fields[0].datatype == field.datatype for field in cloud.fields[1:]
-               if field_names is None or field.name in field_names), \
-        'All fields need to have the same datatype. Use `read_points()` otherwise.'
     structured_numpy_array = read_points(
         cloud, field_names, skip_nans, uvs, reshape_organized_cloud)
+    # Check the fields that were read, which may not include the cloud's first field
+    field_dtypes = {structured_numpy_array.dtype.fields[name][0]
+                    for name in structured_numpy_array.dtype.names}
+    assert len(field_dtypes) <= 1, \
+        'All fields need to have the same datatype. Use `read_points()` otherwise.'
     return structured_to_unstructured(structured_numpy_array)
 
 
