@@ -222,12 +222,14 @@ inline void PointCloud2Modifier::setPointCloud2FieldsByString(int n_fields, ...)
         cloud_msg_, "y", 1, sensor_msgs::msg::PointField::FLOAT32, offset);
       offset = addPointField(
         cloud_msg_, "z", 1, sensor_msgs::msg::PointField::FLOAT32, offset);
+      // Pad x/y/z (12 bytes) to 16-byte alignment so subsequent fields start at offset 16
       offset += sizeOfPointField(sensor_msgs::msg::PointField::FLOAT32);
     } else {
-      if ((field_name == "rgb") || (field_name == "rgba")) {
+      if ((field_name == "rgb") || (field_name == "rgba") || (field_name == "intensity")) {
         offset = addPointField(
           cloud_msg_, field_name, 1, sensor_msgs::msg::PointField::FLOAT32,
           offset);
+        // Pad the 4-byte field to 16 bytes (matching pcl::PointXYZRGB / pcl::PointXYZI)
         offset += 3 * sizeOfPointField(sensor_msgs::msg::PointField::FLOAT32);
       } else {
         va_end(vl);
